@@ -2,7 +2,7 @@ name: Auto Renew Bot-hosting
 
 on:
   schedule:
-    - cron: '00 22 */2 * *' # 每天UTC 1点 (北京时间9点, 一般都会推迟),自行根据服务到期时间调整
+    - cron: '00 22 */2 * *'
   workflow_dispatch:
 
 jobs:
@@ -27,6 +27,15 @@ jobs:
           pip install seleniumbase requests
           seleniumbase install chromedriver
 
+      # ⭐ 新增：持久化 Chrome 用户数据，让每次运行都像"老用户"回归
+      - name: 🧠 恢复 Chrome 用户数据 (会话复用)
+        uses: actions/cache@v4
+        with:
+          path: chrome-profile/
+          key: chrome-profile-${{ github.run_id }}
+          restore-keys: |
+            chrome-profile-
+
       - name: ⚙ 设置代理 (sing-box)
         continue-on-error: true
         env:
@@ -40,6 +49,7 @@ jobs:
           PASSWORD: ${{ secrets.PASSWORD }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          USE_PROXY: "true"
         run: |
           xvfb-run --auto-servernum python3 app.py
 
